@@ -89,8 +89,13 @@ export function loadProductFetch() {
     products = productData.map((productDetails) => {
       if (productDetails.type === 'clothing') {
         return new Clothing(productDetails);
-      } else if (productDetails.type === 'appliance') {
-        return new Appliance(productDetails);
+      } else if (productDetails.keywords.contains('appliances')) {
+        productDetails.type = 'appliance'
+        productDetails.warrantyLink = 'images/appliance-warranty.png'
+        productDetails.instructionsLink = 'images/appliance-instructions.png'
+      }
+      if (product.productDetails.type === 'appliance') {
+        return new Appliance(productDetails)
       }
       return new Product(productDetails);
     });
@@ -116,8 +121,11 @@ export function loadProducts(fun) {
     products = JSON.parse(xhr.response).map((productDetails) => {
       if (productDetails.type === 'clothing') {
         return new Clothing(productDetails);
-      } else if (productDetails.type === 'appliance') {
-        return new Appliance(productDetails);
+      } else if (productDetails.keywords.includes('appliances')) {
+        productDetails.type = 'appliance'
+        productDetails.warrantyLink = 'images/appliance-warranty.png'
+        productDetails.instructionsLink = 'images/appliance-instructions.png'
+        return new Appliance(productDetails)
       }
       return new Product(productDetails);
     });
