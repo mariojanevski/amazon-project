@@ -4,30 +4,53 @@ import { loadProducts, loadProductFetch } from '../data/products.js';
 import { loadCart, loadFromStorage } from '../data/cart.js';
 //import '../data/cart-class.js';
 //import '../data/backend-practice.js'
-loadFromStorage();
 
 async function loadPage() {
   try {
-    //throw 'error1';
-
-    await loadProductFetch();
-
-    const value = await new Promise((resolve, reject) => {
-      loadCart(() => {
-        //reject('error3')
-        resolve('value3');
+    const value = await new Promise((resolve) => {
+      loadProducts(() => {
+        resolve('value1');
       });
     });
 
-  } catch (error) {
-    console.log('Unexpected error. Please try again later')
-  }
+    console.log(value);
 
-  renderOrderSummary();
-  renderPaymentSummary();
+    await new Promise((resolve) => {
+      loadCart(() => {
+        resolve();
+      });
+    });
+
+    renderOrderSummary();
+    renderPaymentSummary();
+
+  } catch (error) {
+    console.log('Unexpected error. Please try again later.');
+  }
 }
 
 loadPage();
+
+// async function loadPage() {
+//   try {
+//     //throw 'error1';
+
+//     await loadProductFetch();
+
+//     const value = await new Promise((resolve, reject) => {
+//       loadCart(() => {
+//       });
+//     });
+
+//   } catch (error) {
+//     console.log('Unexpected error. Please try again later')
+//   }
+
+//   renderOrderSummary();
+//   renderPaymentSummary();
+// }
+
+// loadPage();
 
 /*
 Promise.all([
@@ -45,26 +68,26 @@ Promise.all([
 });
 */
 
-/*
-new Promise((resolve) => {
-  loadProducts(() => {
-    resolve('value1');
-  });
 
-}).then((value) => {
-  console.log(value);
+// new Promise((resolve) => {
+//   loadProducts(() => {
+//     resolve('value1');
+//   });
 
-  return new Promise((resolve) => {
-    loadCart(() => {
-      resolve();
-    });
-  });
+// }).then((value) => {
+//   console.log(value);
 
-}).then(() => {
-  renderOrderSummary();
-  renderPaymentSummary();
-});
-*/
+//   return new Promise((resolve) => {
+//     loadCart(() => {
+//       resolve();
+//     });
+//   });
+
+// }).then(() => {
+//   renderOrderSummary();
+//   renderPaymentSummary();
+// });
+
 
 /*
 loadProducts(() => {
