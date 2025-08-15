@@ -33,7 +33,7 @@ function renderProductsGrid() {
       </div>
 
       <div class="product-quantity-container">
-        <select>
+        <select class="js-quantity-selector" data-product-id="${product.id}">
           <option selected value="1">1</option>
           <option value="2">2</option>
           <option value="3">3</option>
@@ -77,12 +77,28 @@ function renderProductsGrid() {
       .innerHTML = cartQuantity;
   }
 
+  // document.querySelectorAll('.js-add-to-cart')
+  //   .forEach((button) => {
+  //     button.addEventListener('click', () => {
+  //       const productId = button.dataset.productId;
+  //       addToCart(productId);
+  //       updateCartQuantity();
+  //     });
+  //   });
+
   document.querySelectorAll('.js-add-to-cart')
-    .forEach((button) => {
-      button.addEventListener('click', () => {
-        const productId = button.dataset.productId;
-        addToCart(productId);
-        updateCartQuantity();
-      });
+  .forEach((button) => {
+    button.addEventListener('click', () => {
+      const productId = button.dataset.productId;
+
+      // Look only inside this product card
+      const container = button.closest('.product-container');
+      const quantitySelect = container.querySelector('.product-quantity-container select');
+      const quantity = Number(quantitySelect.value) || 1;
+
+      addToCart(productId, quantity); // <-- pass it along
+      updateCartQuantity();
     });
+  });
+
 }
