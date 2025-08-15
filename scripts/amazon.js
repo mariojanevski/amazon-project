@@ -6,6 +6,7 @@ loadProducts(renderProductsGrid);
 loadFromStorage();
 
 function renderProductsGrid() {
+  updateCartQuantity();
   let productsHTML = '';
 
   products.forEach((product) => {

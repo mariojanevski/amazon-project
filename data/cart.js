@@ -42,6 +42,16 @@ export function addToCart(productId, quantity = 1) {
   saveToStorage();
 }
 
+export function updateCartQuantity() {
+  let cartQuantity = 0;
+
+  cart.forEach((cartItem) => {
+    cartQuantity += cartItem.quantity;
+  });
+
+  document.querySelector('.js-cart-quantity').innerHTML = cartQuantity;
+}
+
 export function removeFromCart(productId) {
   const newCart = [];
 
