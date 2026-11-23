@@ -89,12 +89,10 @@ export function loadProductFetch() {
     products = productData.map((productDetails) => {
       if (productDetails.type === 'clothing') {
         return new Clothing(productDetails);
-      } else if (productDetails.keywords.contains('appliances')) {
+      } else if (productDetails.keywords.includes('appliances')) {
         productDetails.type = 'appliance'
         productDetails.warrantyLink = 'images/appliance-warranty.png'
         productDetails.instructionsLink = 'images/appliance-instructions.png'
-      }
-      if (product.productDetails.type === 'appliance') {
         return new Appliance(productDetails)
       }
       return new Product(productDetails);

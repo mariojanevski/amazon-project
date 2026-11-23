@@ -7,8 +7,11 @@ import { addOrder } from '../../data/orders.js';
 export function renderPaymentSummary() {
   let productPriceCents = 0;
   let shippingPriceCents = 0;
+  let cartQuantity = 0;
 
   cart.forEach((cartItem) => {
+    cartQuantity += cartItem.quantity;
+
     const product = getProduct(cartItem.productId);
     productPriceCents += product.priceCents * cartItem.quantity;
 
@@ -26,7 +29,7 @@ export function renderPaymentSummary() {
     </div>
 
     <div class="payment-summary-row">
-      <div>Items (3):</div>
+      <div>Items (${cartQuantity}):</div>
       <div class="payment-summary-money js-products-money">
         $${formatCurrency(productPriceCents)}
       </div>
@@ -67,6 +70,13 @@ export function renderPaymentSummary() {
 
   document.querySelector('.js-payment-summary')
     .innerHTML = paymentSummaryHTML;
+
+  // The header only exists on the checkout page (not in the test runner).
+  const headerItemCount = document.querySelector('.js-checkout-item-count');
+  if (headerItemCount) {
+    headerItemCount.innerHTML =
+      `${cartQuantity} ${cartQuantity === 1 ? 'item' : 'items'}`;
+  }
 
   document.querySelector('.js-place-order')
     .addEventListener('click', async () => {
