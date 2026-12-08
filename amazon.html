@@ -1,60 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
+    <meta charset="utf-8">
     <title>Amazon Project</title>
-
-    <!-- This code is needed for responsive design to work.
-      (Responsive design = make the website look good on
-      smaller screen sizes like a phone or a tablet). -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- Load a font called Roboto from Google Fonts. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-
-    <!-- Here are the CSS files for this page. -->
     <link rel="stylesheet" href="styles/shared/general.css">
     <link rel="stylesheet" href="styles/shared/amazon-header.css">
     <link rel="stylesheet" href="styles/pages/amazon.css">
   </head>
   <body>
-    <div class="amazon-header">
+    <header class="amazon-header">
       <div class="amazon-header-left-section">
-        <a href="amazon.html" class="header-link">
-          <img class="amazon-logo"
-            src="images/amazon-logo-white.png">
-          <img class="amazon-mobile-logo"
-            src="images/amazon-mobile-logo-white.png">
+        <a href="amazon.html" class="header-link" aria-label="Home">
+          <img class="amazon-logo" src="images/amazon-logo-white.png" alt="">
+          <img class="amazon-mobile-logo" src="images/amazon-mobile-logo-white.png" alt="">
         </a>
       </div>
 
-      <div class="amazon-header-middle-section">
-        <input class="search-bar" type="text" placeholder="Search">
-
-        <button class="search-button">
-          <img class="search-icon" src="images/icons/search-icon.png">
+      <form class="amazon-header-middle-section js-search-form" role="search">
+        <label for="search-input" class="visually-hidden">Search products</label>
+        <input id="search-input" class="search-bar js-search-input" type="search"
+          name="search" placeholder="Search" autocomplete="off">
+        <button class="search-button" type="submit" aria-label="Search">
+          <img class="search-icon" src="images/icons/search-icon.png" alt="">
         </button>
-      </div>
+      </form>
 
-      <div class="amazon-header-right-section">
+      <nav class="amazon-header-right-section" aria-label="Account">
         <a class="orders-link header-link" href="orders.html">
           <span class="returns-text">Returns</span>
-          <span class="orders-text">& Orders</span>
+          <span class="orders-text">&amp; Orders</span>
         </a>
 
         <a class="cart-link header-link" href="checkout.html">
-          <img class="cart-icon" src="images/icons/cart-icon.png">
-          <div class="cart-quantity js-cart-quantity">0</div>
-          <div class="cart-text">Cart</div>
+          <img class="cart-icon" src="images/icons/cart-icon.png" alt="">
+          <span class="cart-quantity js-cart-quantity" data-testid="cart-quantity">0</span>
+          <span class="cart-text">Cart</span>
         </a>
-      </div>
-    </div>
+      </nav>
+    </header>
 
-    <div class="main">
-      <div class="products-grid js-products-grid">
+    <main class="main">
+      <div class="products-toolbar">
+        <div class="products-heading">
+          <h1 class="products-title">Products</h1>
+          <p class="products-count js-products-count" role="status"></p>
+        </div>
+
+        <div class="sort-control">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select" class="js-sort-select">
+            <option value="featured">Featured</option>
+            <option value="name">Name: A to Z</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
       </div>
-    </div>
+
+      <div class="products-grid js-products-grid"></div>
+    </main>
 
     <script type="module" src="scripts/amazon.js"></script>
   </body>

@@ -147,3 +147,17 @@
   width: 26px;
   text-align: center;
 }
+
+.amazon-header {
+  z-index: 100;
+}
+
+.amazon-header-middle-section {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.cart-quantity,
+.cart-text {
+  display: block;
+}

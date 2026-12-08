@@ -209,3 +209,74 @@
   margin-top: 11px;
   margin-bottom: 15px;
 }
+
+.page-title {
+  margin-top: 0;
+}
+
+h2.delivery-date {
+  margin-top: 5px;
+}
+
+h3.product-name {
+  font-size: 16px;
+  margin-top: 0;
+}
+
+.product-price {
+  margin-top: 0;
+}
+
+.product-quantity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.quantity-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quantity-editor[hidden],
+.quantity-display[hidden],
+.link-button[hidden] {
+  display: none;
+}
+
+.quantity-input {
+  width: 55px;
+  padding: 3px 5px;
+}
+
+.product-quantity .error-message {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.delivery-options {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.delivery-options-title {
+  padding: 0;
+}
+
+.delivery-option-date,
+.delivery-option-price {
+  display: block;
+}
+
+h2.payment-summary-title {
+  margin-top: 0;
+}
+
+.place-order-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

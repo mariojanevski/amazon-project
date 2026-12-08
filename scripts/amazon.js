@@ -1,105 +1,170 @@
-import { cart, addToCart, loadFromStorage } from '../data/cart.js';
+import { addToCart } from '../data/cart.js';
 import { products, loadProducts } from '../data/products.js';
-import { formatCurrency } from './utils/money.js';
+import { renderCartQuantity } from './shared/header.js';
+import { legacy } from './utils/env.js';
 
-loadProducts(renderProductsGrid);
-loadFromStorage();
+const MAX_SELECT_QUANTITY = 10;
+const addedMessageTimeouts = {};
 
-function renderProductsGrid() {
-  updateCartQuantity();
-  let productsHTML = '';
+const searchForm = document.querySelector('.js-search-form');
+const searchInput = document.querySelector('.js-search-input');
+const sortSelect = document.querySelector('.js-sort-select');
+const productsGrid = document.querySelector('.js-products-grid');
+const productsCount = document.querySelector('.js-products-count');
 
-  products.forEach((product) => {
-    productsHTML += `
-    <div class="product-container">
+const initialSearch = new URLSearchParams(window.location.search).get('search') || '';
+searchInput.value = initialSearch;
+searchForm.dataset.live = 'true';
+
+function escapeHTML(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function quantityOptionsHTML() {
+  const last = legacy ? MAX_SELECT_QUANTITY - 1 : MAX_SELECT_QUANTITY;
+  let html = '';
+  for (let i = 1; i <= last; i++) {
+    html += `<option value="${i}"${i === 1 ? ' selected' : ''}>${i}</option>`;
+  }
+  return html;
+}
+
+function filterProducts(list, term) {
+  const query = term.trim().toLowerCase();
+  if (!query) return list;
+  return list.filter((product) => product.name.toLowerCase().includes(query));
+}
+
+function sortProducts(list, sortBy) {
+  const sorted = [...list];
+
+  if (sortBy === 'name') {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortBy === 'price-asc') {
+    sorted.sort((a, b) => a.priceCents - b.priceCents);
+  } else if (sortBy === 'price-desc') {
+    sorted.sort(legacy
+      ? (a, b) => String(b.priceCents).localeCompare(String(a.priceCents))
+      : (a, b) => b.priceCents - a.priceCents);
+  }
+
+  return sorted;
+}
+
+function productCardHTML(product) {
+  return `
+    <article class="product-container" data-testid="product-card"
+      data-product-id="${product.id}">
       <div class="product-image-container">
-        <img class="product-image"
-          src="${product.image}">
+        <img class="product-image" src="${product.image}" alt="${escapeHTML(product.name)}">
       </div>
 
-      <div class="product-name limit-text-to-2-lines">
-        ${product.name}
-      </div>
+      <h2 class="product-name limit-text-to-2-lines">${product.name}</h2>
 
       <div class="product-rating-container">
-        <img class="product-rating-stars"
-          src="${product.getStarsUrl()}">
-        <div class="product-rating-count link-primary">
-          ${product.rating.count}
-        </div>
+        <img class="product-rating-stars" src="${product.getStarsUrl()}"
+          alt="${product.rating.stars} out of 5 stars">
+        <span class="product-rating-count link-primary">${product.rating.count}</span>
       </div>
 
-      <div class="product-price">
-        ${product.getPrice()}
-      </div>
+      <p class="product-price">${product.getPrice()}</p>
 
       <div class="product-quantity-container">
-        <select class="js-quantity-selector" data-product-id="${product.id}">
-          <option selected value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-          <option value="7">7</option>
-          <option value="8">8</option>
-          <option value="9">9</option>
-          <option value="10">10</option>
+        <label class="visually-hidden" for="quantity-${product.id}">Quantity</label>
+        <select id="quantity-${product.id}" class="js-quantity-selector">
+          ${quantityOptionsHTML()}
         </select>
       </div>
 
-      ${product.extraInfoHTML()}
+      <div class="product-extra-info">${product.extraInfoHTML()}</div>
 
       <div class="product-spacer"></div>
 
-      <div class="added-to-cart">
-        <img src="images/icons/checkmark.png">
+      <p class="added-to-cart js-added-to-cart" role="status">
+        <img src="images/icons/checkmark.png" alt="">
         Added
-      </div>
+      </p>
 
-      <button class="add-to-cart-button button-primary js-add-to-cart"
-      data-product-id="${product.id}">
+      <button type="button" class="add-to-cart-button button-primary js-add-to-cart"
+        data-product-id="${product.id}">
         Add to Cart
       </button>
-    </div>
+    </article>
   `;
-  });
+}
 
-  document.querySelector('.js-products-grid').innerHTML = productsHTML;
+function renderProductsGrid() {
+  const term = searchInput.value;
+  const visibleProducts = sortProducts(filterProducts(products, term), sortSelect.value);
 
-  function updateCartQuantity() {
-    let cartQuantity = 0;
-
-    cart.forEach((cartItem) => {
-      cartQuantity += cartItem.quantity;
-    });
-
-    document.querySelector('.js-cart-quantity')
-      .innerHTML = cartQuantity;
+  if (visibleProducts.length === 0) {
+    productsGrid.innerHTML = '';
+    productsCount.textContent = `No products match "${term.trim()}".`;
+    return;
   }
 
-  // document.querySelectorAll('.js-add-to-cart')
-  //   .forEach((button) => {
-  //     button.addEventListener('click', () => {
-  //       const productId = button.dataset.productId;
-  //       addToCart(productId);
-  //       updateCartQuantity();
-  //     });
-  //   });
-
-  document.querySelectorAll('.js-add-to-cart')
-  .forEach((button) => {
-    button.addEventListener('click', () => {
-      const productId = button.dataset.productId;
-
-      // Look only inside this product card
-      const container = button.closest('.product-container');
-      const quantitySelect = container.querySelector('.product-quantity-container select');
-      const quantity = Number(quantitySelect.value) || 1;
-
-      addToCart(productId, quantity); // <-- pass it along
-      updateCartQuantity();
-    });
-  });
-
+  productsCount.textContent = `Showing ${visibleProducts.length} `
+    + (visibleProducts.length === 1 ? 'product' : 'products');
+  productsGrid.innerHTML = visibleProducts.map(productCardHTML).join('');
 }
+
+function showAddedMessage(card, productId) {
+  const message = card.querySelector('.js-added-to-cart');
+  message.classList.add('is-visible');
+
+  clearTimeout(addedMessageTimeouts[productId]);
+  addedMessageTimeouts[productId] = setTimeout(() => {
+    message.classList.remove('is-visible');
+  }, 2000);
+}
+
+productsGrid.addEventListener('click', (event) => {
+  const button = event.target.closest('.js-add-to-cart');
+  if (!button) return;
+
+  const { productId } = button.dataset;
+  const card = button.closest('.product-container');
+  const quantity = Number(card.querySelector('.js-quantity-selector').value) || 1;
+
+  addToCart(productId, quantity);
+  renderCartQuantity();
+  showAddedMessage(card, productId);
+});
+
+function syncSearchToUrl() {
+  const url = new URL(window.location.href);
+  const term = searchInput.value.trim();
+  if (term) {
+    url.searchParams.set('search', term);
+  } else {
+    url.searchParams.delete('search');
+  }
+  window.history.replaceState(null, '', url);
+}
+
+searchInput.addEventListener('input', () => {
+  renderProductsGrid();
+  syncSearchToUrl();
+});
+
+searchForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  renderProductsGrid();
+  syncSearchToUrl();
+});
+
+sortSelect.addEventListener('change', renderProductsGrid);
+
+async function loadPage() {
+  renderCartQuantity();
+  try {
+    await loadProducts();
+    renderProductsGrid();
+  } catch (error) {
+    productsCount.textContent = 'Products could not be loaded. Please try again later.';
+  }
+}
+
+loadPage();

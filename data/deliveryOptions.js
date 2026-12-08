@@ -1,3 +1,5 @@
+import { addDays } from '../scripts/utils/dates.js';
+
 export const deliveryOptions = [{
   id: '1',
   deliveryDays: 7,
@@ -13,13 +15,10 @@ export const deliveryOptions = [{
 }];
 
 export function getDeliveryOption(deliveryOptionId) {
-  let deliveryOption;
+  return deliveryOptions.find((option) => option.id === deliveryOptionId)
+    || deliveryOptions[0];
+}
 
-  deliveryOptions.forEach((option) => {
-    if (option.id === deliveryOptionId) {
-      deliveryOption = option;
-    }
-  });
-
-  return deliveryOption || deliveryOptions[0];
+export function calculateDeliveryDate(deliveryOption, fromDate = new Date()) {
+  return addDays(fromDate, deliveryOption.deliveryDays);
 }

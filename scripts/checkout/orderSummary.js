@@ -1,147 +1,151 @@
-import { cart, loadFromStorage, removeFromCart, updateDeliveryOption } from '../../data/cart.js';
-import { products, getProduct } from '../../data/products.js';
+import { cart, removeFromCart, updateDeliveryOption, updateQuantity } from '../../data/cart.js';
+import { getProduct } from '../../data/products.js';
 import { formatCurrency } from '../utils/money.js';
-import { hello } from 'https://unpkg.com/supersimpledev@1.0.1/hello.esm.js';
-import dayjs from 'https://unpkg.com/supersimpledev@8.5.0/dayjs/esm/index.js';
-import { deliveryOptions, getDeliveryOption } from '../../data/deliveryOptions.js';
-import { renderPaymentSummary } from './paymentSummary.js';
+import { formatLongDate } from '../utils/dates.js';
+import { deliveryOptions, getDeliveryOption, calculateDeliveryDate } from '../../data/deliveryOptions.js';
+import { legacy } from '../utils/env.js';
 
-export function renderOrderSummary() {
+const MIN_QUANTITY = 1;
+const MAX_QUANTITY = 100;
 
-  loadFromStorage();
-  let cartSummaryHTML = '';
+function deliveryOptionsHTML(product, cartItem) {
+  return deliveryOptions.map((deliveryOption) => {
+    const dateString = formatLongDate(calculateDeliveryDate(deliveryOption));
+    const priceString = deliveryOption.priceCents === 0
+      ? 'FREE'
+      : `$${formatCurrency(deliveryOption.priceCents)} -`;
+    const isChecked = deliveryOption.id === cartItem.deliveryOptionId;
 
-  cart.forEach((cartItem) => {
-    const productId = cartItem.productId;
-
-    const matchingProduct = getProduct(productId);
-
-    const deliveryOptionId = cartItem.deliveryOptionId;
-
-    const deliveryOption = getDeliveryOption(deliveryOptionId);
-
-    const today = dayjs();
-    const deliveryDate = today.add(
-      deliveryOption.deliveryDays,
-      'days'
-    );
-    const dateString = deliveryDate.format(
-      'dddd, MMMM D'
-    );
-
-    cartSummaryHTML += `
-      <div class="cart-item-container
-        js-cart-item-container
-        js-cart-item-container-${matchingProduct.id}">
-        <div class="delivery-date">
-          Delivery date: ${dateString}
-        </div>
-
-        <div class="cart-item-details-grid">
-          <img class="product-image"
-            src="${matchingProduct.image}">
-
-          <div class="cart-item-details">
-            <div class="product-name">
-              ${matchingProduct.name}
-            </div>
-            <div class="product-price">
-              ${matchingProduct.getPrice()}
-            </div>
-            <div class="product-quantity
-              js-product-quantity-${matchingProduct.id}">
-              <span>
-                Quantity: <span class="quantity-label">${cartItem.quantity}</span>
-              </span>
-              <span class="update-quantity-link link-primary">
-                Update
-              </span>
-              <span class="delete-quantity-link link-primary js-delete-link
-                js-delete-link-${matchingProduct.id}"
-                data-product-id="${matchingProduct.id}">
-                Delete
-              </span>
-            </div>
-          </div>
-
-          <div class="delivery-options">
-            <div class="delivery-options-title">
-              Choose a delivery option:
-            </div>
-            ${deliveryOptionsHTML(matchingProduct, cartItem)}
-          </div>
-        </div>
-      </div>
+    return `
+      <label class="delivery-option">
+        <input type="radio" class="delivery-option-input js-delivery-option"
+          name="delivery-option-${product.id}"
+          value="${deliveryOption.id}"
+          data-product-id="${product.id}"
+          ${isChecked ? 'checked' : ''}>
+        <span>
+          <span class="delivery-option-date">${dateString}</span>
+          <span class="delivery-option-price">${priceString} Shipping</span>
+        </span>
+      </label>
     `;
-  });
+  }).join('');
+}
 
-  function deliveryOptionsHTML(matchingProduct, cartItem) {
-    let html = '';
+function cartItemHTML(cartItem) {
+  const product = getProduct(cartItem.productId);
+  if (!product) return '';
 
-    deliveryOptions.forEach((deliveryOption) => {
-      const today = dayjs();
-      const deliveryDate = today.add(
-        deliveryOption.deliveryDays,
-        'days'
-      );
-      const dateString = deliveryDate.format(
-        'dddd, MMMM D'
-      );
+  const deliveryOption = getDeliveryOption(cartItem.deliveryOptionId);
+  const dateString = formatLongDate(calculateDeliveryDate(deliveryOption));
 
-      const priceString = deliveryOption.priceCents === 0
-        ? 'FREE'
-        : `$${formatCurrency(deliveryOption.priceCents)} -`;
+  return `
+    <article class="cart-item-container js-cart-item-container"
+      data-product-id="${product.id}" aria-label="${product.name}">
+      <h2 class="delivery-date">Delivery date: ${dateString}</h2>
 
-      const isChecked = deliveryOption.id === cartItem.deliveryOptionId;
+      <div class="cart-item-details-grid">
+        <img class="product-image" src="${product.image}" alt="${product.name}">
 
-      html += `
-        <div class="delivery-option js-delivery-option"
-          data-product-id="${matchingProduct.id}"
-          data-delivery-option-id="${deliveryOption.id}">
-          <input type="radio"
-            ${isChecked ? 'checked' : ''}
-            class="delivery-option-input"
-            name="delivery-option-${matchingProduct.id}">
-          <div>
-            <div class="delivery-option-date">
-              ${dateString}
-            </div>
-            <div class="delivery-option-price">
-              ${priceString} Shipping
-            </div>
+        <div class="cart-item-details">
+          <h3 class="product-name">${product.name}</h3>
+          <p class="product-price">${product.getPrice()}</p>
+          <div class="product-quantity">
+            <span class="quantity-display">
+              Quantity: <span class="quantity-label js-quantity-label">${cartItem.quantity}</span>
+            </span>
+            <button type="button" class="link-button js-update-quantity">Update</button>
+            <span class="quantity-editor js-quantity-editor" hidden>
+              <label class="visually-hidden" for="quantity-input-${product.id}">New quantity</label>
+              <input id="quantity-input-${product.id}" class="quantity-input js-quantity-input"
+                type="number" min="${MIN_QUANTITY}" max="${MAX_QUANTITY}" value="${cartItem.quantity}">
+              <button type="button" class="link-button js-save-quantity">Save</button>
+            </span>
+            <button type="button" class="link-button js-delete-item">Delete</button>
+            <p class="error-message js-quantity-error" role="alert" hidden></p>
           </div>
         </div>
-      `
-    });
 
-    return html;
+        <fieldset class="delivery-options">
+          <legend class="delivery-options-title">Choose a delivery option:</legend>
+          ${deliveryOptionsHTML(product, cartItem)}
+        </fieldset>
+      </div>
+    </article>
+  `;
+}
+
+function saveQuantity(container, rerender) {
+  const { productId } = container.dataset;
+  const input = container.querySelector('.js-quantity-input');
+  const error = container.querySelector('.js-quantity-error');
+  const value = input.value.trim();
+  const quantity = Number(value);
+
+  if (!legacy) {
+    const valid = value !== '' && Number.isInteger(quantity)
+      && quantity >= MIN_QUANTITY && quantity <= MAX_QUANTITY;
+    if (!valid) {
+      error.textContent = `Enter a quantity between ${MIN_QUANTITY} and ${MAX_QUANTITY}.`;
+      error.hidden = false;
+      input.focus();
+      return;
+    }
   }
 
-  document.querySelector('.js-order-summary')
-    .innerHTML = cartSummaryHTML;
+  updateQuantity(productId, quantity);
+  rerender();
+}
 
-  document.querySelectorAll('.js-delete-link')
-    .forEach((link) => {
-      link.addEventListener('click', () => {
-        const productId = link.dataset.productId;
-        removeFromCart(productId);
+export function renderOrderSummary(rerender) {
+  const summary = document.querySelector('.js-order-summary');
 
-        const container = document.querySelector(
-          `.js-cart-item-container-${productId}`
-        );
-        container.remove();
+  if (cart.length === 0) {
+    summary.innerHTML = `
+      <p class="empty-state">
+        Your cart is empty.
+        <a class="link-primary" href="amazon.html">View products</a>
+      </p>
+    `;
+    return;
+  }
 
-        renderPaymentSummary();
-      });
+  summary.innerHTML = cart.map(cartItemHTML).join('');
+
+  summary.querySelectorAll('.js-cart-item-container').forEach((container) => {
+    const { productId } = container.dataset;
+    const updateButton = container.querySelector('.js-update-quantity');
+    const editor = container.querySelector('.js-quantity-editor');
+    const display = container.querySelector('.quantity-display');
+    const input = container.querySelector('.js-quantity-input');
+
+    updateButton.addEventListener('click', () => {
+      editor.hidden = false;
+      updateButton.hidden = true;
+      display.hidden = true;
+      input.focus();
+      input.select();
     });
 
-  document.querySelectorAll('.js-delivery-option')
-    .forEach((element) => {
-      element.addEventListener('click', () => {
-        const { productId, deliveryOptionId } = element.dataset;
-        updateDeliveryOption(productId, deliveryOptionId);
-        renderOrderSummary();
-        renderPaymentSummary();
+    container.querySelector('.js-save-quantity')
+      .addEventListener('click', () => saveQuantity(container, rerender));
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        saveQuantity(container, rerender);
+      }
+    });
+
+    container.querySelector('.js-delete-item').addEventListener('click', () => {
+      removeFromCart(productId);
+      rerender({ header: !legacy });
+    });
+
+    container.querySelectorAll('.js-delivery-option').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        updateDeliveryOption(productId, radio.value);
+        rerender();
       });
     });
+  });
 }

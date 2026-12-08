@@ -218,3 +218,27 @@
     padding: 12px;
   }
 }
+
+.page-title {
+  margin-top: 0;
+}
+
+.product-details p {
+  margin-top: 0;
+}
+
+h3.product-name {
+  font-size: 16px;
+  margin-top: 0;
+}
+
+.track-package-button {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.order-id {
+  word-break: break-all;
+}

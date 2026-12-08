@@ -1,103 +1,107 @@
-import { cart } from '../../data/cart.js';
+import { cart, calculateCartQuantity, clearCart } from '../../data/cart.js';
 import { getProduct } from '../../data/products.js';
-import { getDeliveryOption } from '../../data/deliveryOptions.js';
-import { formatCurrency } from '../utils/money.js';
+import { getDeliveryOption, calculateDeliveryDate } from '../../data/deliveryOptions.js';
 import { addOrder } from '../../data/orders.js';
+import { formatCurrency } from '../utils/money.js';
+import { legacy } from '../utils/env.js';
 
-export function renderPaymentSummary() {
+const TAX_RATE = 0.1;
+
+export function calculateTotals(cartItems) {
   let productPriceCents = 0;
   let shippingPriceCents = 0;
-  let cartQuantity = 0;
 
-  cart.forEach((cartItem) => {
-    cartQuantity += cartItem.quantity;
-
+  cartItems.forEach((cartItem) => {
     const product = getProduct(cartItem.productId);
-    productPriceCents += product.priceCents * cartItem.quantity;
+    if (!product) return;
 
-    const deliveryOption = getDeliveryOption(cartItem.deliveryOptionId);
-    shippingPriceCents += deliveryOption.priceCents;
+    productPriceCents += product.priceCents * cartItem.quantity;
+    shippingPriceCents += getDeliveryOption(cartItem.deliveryOptionId).priceCents;
   });
 
   const totalBeforeTaxCents = productPriceCents + shippingPriceCents;
-  const taxCents = totalBeforeTaxCents * 0.1;
+  const taxCents = Math.round((legacy ? productPriceCents : totalBeforeTaxCents) * TAX_RATE);
   const totalCents = totalBeforeTaxCents + taxCents;
 
-  const paymentSummaryHTML = `
-    <div class="payment-summary-title">
-      Order Summary
-    </div>
+  return { productPriceCents, shippingPriceCents, totalBeforeTaxCents, taxCents, totalCents };
+}
+
+function createOrderId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  return `order-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function placeOrder() {
+  if (cart.length === 0) return;
+
+  const orderTime = new Date();
+  const order = {
+    id: createOrderId(),
+    orderTime: orderTime.toISOString(),
+    totalCostCents: calculateTotals(cart).totalCents,
+    products: cart.map((cartItem) => ({
+      productId: cartItem.productId,
+      quantity: cartItem.quantity,
+      estimatedDeliveryTime: calculateDeliveryDate(
+        getDeliveryOption(cartItem.deliveryOptionId), orderTime
+      ).toISOString()
+    }))
+  };
+
+  addOrder(order);
+  clearCart();
+  window.location.href = 'orders.html';
+}
+
+export function renderPaymentSummary() {
+  const cartQuantity = calculateCartQuantity();
+  const totals = calculateTotals(cart);
+
+  document.querySelector('.js-payment-summary').innerHTML = `
+    <h2 class="payment-summary-title" id="payment-summary-title">Order Summary</h2>
 
     <div class="payment-summary-row">
       <div>Items (${cartQuantity}):</div>
-      <div class="payment-summary-money js-products-money">
-        $${formatCurrency(productPriceCents)}
+      <div class="payment-summary-money" data-testid="summary-items">
+        $${formatCurrency(totals.productPriceCents)}
       </div>
     </div>
 
     <div class="payment-summary-row">
       <div>Shipping &amp; handling:</div>
-      <div class="payment-summary-money js-shipping-money">
-        $${formatCurrency(shippingPriceCents)}
+      <div class="payment-summary-money" data-testid="summary-shipping">
+        $${formatCurrency(totals.shippingPriceCents)}
       </div>
     </div>
 
     <div class="payment-summary-row subtotal-row">
       <div>Total before tax:</div>
-      <div class="payment-summary-money js-before-tax-money">
-        $${formatCurrency(totalBeforeTaxCents)}
+      <div class="payment-summary-money" data-testid="summary-before-tax">
+        $${formatCurrency(totals.totalBeforeTaxCents)}
       </div>
     </div>
 
     <div class="payment-summary-row">
       <div>Estimated tax (10%):</div>
-      <div class="payment-summary-money js-tax-money">
-        $${formatCurrency(taxCents)}
+      <div class="payment-summary-money" data-testid="summary-tax">
+        $${formatCurrency(totals.taxCents)}
       </div>
     </div>
 
     <div class="payment-summary-row total-row">
       <div>Order total:</div>
-      <div class="payment-summary-money js-total-money">
-        $${formatCurrency(totalCents)}
+      <div class="payment-summary-money" data-testid="summary-total">
+        $${formatCurrency(totals.totalCents)}
       </div>
     </div>
 
-    <button class="place-order-button button-primary js-place-order">
+    <button type="button" class="place-order-button button-primary js-place-order"
+      data-testid="place-order" ${cart.length === 0 ? 'disabled' : ''}>
       Place your order
     </button>
   `;
 
-  document.querySelector('.js-payment-summary')
-    .innerHTML = paymentSummaryHTML;
-
-  // The header only exists on the checkout page (not in the test runner).
-  const headerItemCount = document.querySelector('.js-checkout-item-count');
-  if (headerItemCount) {
-    headerItemCount.innerHTML =
-      `${cartQuantity} ${cartQuantity === 1 ? 'item' : 'items'}`;
-  }
-
-  document.querySelector('.js-place-order')
-    .addEventListener('click', async () => {
-      try {
-        const response = await fetch('https://supersimplebackend.dev/orders', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            cart: cart
-          })
-        });
-
-        const order = await response.json();
-        addOrder(order);
-
-      } catch (error) {
-        console.log('Unexpected error. Try again later.')
-      }
-
-      window.location.href = 'orders.html'
-    });
+  document.querySelector('.js-place-order').addEventListener('click', placeOrder);
 }
